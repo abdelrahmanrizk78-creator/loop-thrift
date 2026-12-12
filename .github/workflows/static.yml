@@ -42,6 +42,8 @@ jobs:
           test -f site/index.html
           test -d site/data
           test -d site/img
+      - name: Add the mobile video and watch page
+        run: cp watch.html loop-ad.mp4 loop-ad-cover.jpg site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
