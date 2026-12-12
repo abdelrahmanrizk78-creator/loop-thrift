@@ -21,7 +21,24 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Extract the original static website
         run: |
-          python3 -m zipfile -e LOOP-website.zip site
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          
+          root = Path("site")
+          with ZipFile("LOOP-website.zip") as archive:
+              for entry in archive.infolist():
+                  name = entry.filename.replace(chr(92), "/")
+                  relative = PurePosixPath(name)
+                  if relative.is_absolute() or ".." in relative.parts:
+                      raise ValueError(f"Invalid archive path: {name}")
+                  target = root.joinpath(*relative.parts)
+                  if name.endswith("/"):
+                      target.mkdir(parents=True, exist_ok=True)
+                      continue
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(archive.read(entry))
+          PY
           test -f site/index.html
           test -d site/data
           test -d site/img
